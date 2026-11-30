@@ -9777,6 +9777,44 @@ describe("dot repeat — undo/redo interactions", () => {
 // visual edits take themselves out of the dot-repeat register.
 // ---------------------------------------------------------------------------
 
+// Intentional Vim divergence: V-line J/K move the selection instead of joining
+// lines or invoking keyword lookup.
+describe("visual-line movement", () => {
+  it("moves a selected line repeatedly and keeps it selected", () => {
+    const { editor } = createMultiLineEditor("one\ntwo\nthree");
+    sendKeys(editor, ["V", "J", "J"]);
+    assert.equal(editor.getText(), "two\nthree\none");
+    assert.equal(editor.getMode(), "visual-line");
+    assert.equal(editor.getCursor().line, 2);
+    sendKeys(editor, ["K", "d"]);
+    assert.equal(editor.getText(), "two\nthree");
+    assert.equal(editor.getRegister(), "one\n");
+  });
+
+  it("moves a reversed multi-line selection and respects counts and boundaries", () => {
+    const { editor } = createMultiLineEditor("a\nb\nc\nd\ne");
+    sendKeys(editor, ["j", "j", "V", "k", "2", "J"]);
+    assert.equal(editor.getText(), "a\nd\ne\nb\nc");
+    assert.equal(editor.getCursor().line, 3);
+    sendKeys(editor, ["J", "2", "K", "d"]);
+    assert.equal(editor.getText(), "a\nd\ne");
+    assert.equal(editor.getRegister(), "b\nc\n");
+  });
+
+  it("undoes a movement and leaves boundary movements inert", () => {
+    const { editor } = createMultiLineEditor("a\nb");
+    sendKeys(editor, ["V", "K", "J", "J", "\x1b", "u"]);
+    assert.equal(editor.getText(), "a\nb");
+  });
+
+  it("keeps the selection when moving across identical lines", () => {
+    const { editor } = createMultiLineEditor("a\na\nb");
+    sendKeys(editor, ["V", "J", "d"]);
+    assert.equal(editor.getText(), "a\nb");
+    assert.equal(editor.getCursor().line, 1);
+  });
+});
+
 describe("visual mode — entering and leaving", () => {
   it("v and V report their modes and Escape returns to normal", () => {
     const { editor } = createEditorWithSpy("hello");

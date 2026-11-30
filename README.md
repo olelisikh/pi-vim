@@ -337,6 +337,7 @@ Typing done in an implicit insert session is repeatable too: the prompt opens in
 | `V` | Start a line-wise selection; in V-Line exit, in Visual switch to line-wise |
 | `Esc` / `Ctrl+[` | Leave visual mode; the cursor stays where it is |
 | `o` / `O` | Swap the anchor and the cursor so the other end of the selection moves |
+| `J` / `K` | Move the selected lines down / up in V-Line mode, retaining the selection; counts move multiple lines |
 | `d` / `x` | Delete the selection; the cursor lands on its first character |
 | `y` | Yank the selection; the cursor rewinds to its start |
 | `c` / `s` | Delete the selection and enter Insert mode |
@@ -348,7 +349,7 @@ The selected text is rendered with reverse video, matching the block cursor and 
 
 Line-wise selections put a trailing newline in the register, so a following `p` pastes whole lines. A count typed before `v` or `V` is discarded rather than sizing the selection (`2v` behaves as `v`).
 
-Visual-mode edits are deliberately **not** dot-repeatable: running one clears the stored repeatable command, so a later `.` does nothing instead of replaying an unrelated change. Keys with no visual-mode meaning here — `p`, `P`, `r`, `J`, `u`, `<C-r>`, `.`, `:`, `i`, `a`, `A`, `I`, `~`, `>`, `<` — are inert while a selection is live rather than falling through to their normal-mode behaviour.
+Visual-mode edits are deliberately **not** dot-repeatable: running one clears the stored repeatable command, so a later `.` does nothing instead of replaying an unrelated change. Unlike Vim, V-Line `J` / `K` move the selected lines. Keys with no visual-mode meaning here — `p`, `P`, `r`, `u`, `<C-r>`, `.`, `:`, `i`, `a`, `A`, `I`, `~`, `>`, `<` — are inert while a selection is live rather than falling through to their normal-mode behaviour.
 
 ---
 

@@ -2580,6 +2580,37 @@ export class ModalEditor extends CustomEditor {
     );
   }
 
+  /** Move a linewise selection as a block, preserving its moving end. */
+  private moveVisualLines(direction: -1 | 1): void {
+    const count = this.takeTotalCount(1);
+    const anchor = this.getVisualAnchor();
+    const cursor = this.getCursor();
+    const { startLine, endLine } = getVisualLineRange(anchor, cursor);
+    const lines = this.getLines();
+    const distance = Math.min(
+      count,
+      direction < 0 ? startLine : lines.length - 1 - endLine,
+    );
+    if (distance === 0) return;
+
+    this.clearRepeatState();
+    this.applySyntheticEdit(() => {
+      const editor = getRuntimeInternals<ModalEditorInternals>(this);
+      const state = editor.state;
+      if (!state || !Array.isArray(state.lines)) return;
+      const selected = state.lines.splice(startLine, endLine - startLine + 1);
+      state.lines.splice(startLine + direction * distance, 0, ...selected);
+      state.cursorLine = cursor.line + direction * distance;
+      state.cursorCol = cursor.col;
+      this.visualAnchor = {
+        ...anchor,
+        line: anchor.line + direction * distance,
+      };
+      editor.preferredVisualCol = null;
+      editor.tui?.requestRender?.();
+    });
+  }
+
   /**
    * Visual-mode keys that are not motions. Returns true when the key was
    * consumed; motions and counts fall through to the normal-mode dispatch,
@@ -2591,6 +2622,17 @@ export class ModalEditor extends CustomEditor {
     const linewise = this.mode === "visual-line";
 
     switch (data) {
+      case "J":
+        if (linewise) this.moveVisualLines(1);
+        else {
+          this.prefixCount = "";
+          this.operatorCount = "";
+        }
+        return true;
+      case "K":
+        if (!linewise) return false;
+        this.moveVisualLines(-1);
+        return true;
       case "v":
         if (linewise) this.setMode("visual");
         else this.exitVisualMode();
